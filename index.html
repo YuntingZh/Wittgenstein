@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wittgenstein</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+
+    <!-- Header -->
+    <header class="header">
+      <div class="header-left">
+        <span class="logo">W</span>
+        <div>
+          <h1>Wittgenstein</h1>
+          <p>Book Concept Maps</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main -->
+    <div class="main">
+
+      <!-- Left sidebar: book list + selected book info -->
+      <aside class="sidebar">
+        <div class="sidebar-header">Library</div>
+        <ul class="book-list" id="bookList"></ul>
+
+        <!-- Selected book detail -->
+        <div class="book-detail hidden" id="bookDetail">
+          <div class="book-detail-title" id="detailTitle"></div>
+          <div class="book-detail-author" id="detailAuthor"></div>
+          <div class="book-detail-year" id="detailYear"></div>
+          <div class="book-detail-field">
+            <label class="book-detail-label" for="yearRead">Year Read</label>
+            <input
+              id="yearRead"
+              class="year-read-input"
+              type="number"
+              placeholder="e.g. 2024"
+              min="1900"
+              max="2100"
+            />
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right column: concept map + thought input -->
+      <div class="map-column">
+        <div class="map-area">
+          <div id="mapPlaceholder" class="map-placeholder">
+            <div class="placeholder-icon">◎</div>
+            <p>Select a book to view its concept map</p>
+          </div>
+          <div id="conceptMap" class="concept-map"></div>
+
+          <!-- Connect mode overlay (SVG line + hint) -->
+          <svg id="connectOverlay" class="connect-overlay"></svg>
+          <div id="connectHint" class="connect-hint hidden">Click any node to connect · ESC to cancel</div>
+
+          <!-- Legend -->
+          <div id="legend" class="legend hidden">
+            <div class="legend-item"><span class="dot chapter"></span>Chapter</div>
+            <div class="legend-item"><span class="dot concept"></span>Concept</div>
+            <div class="legend-item"><span class="dot theme"></span>Theme</div>
+            <div class="legend-item"><span class="dot thought"></span>Your Thought</div>
+          </div>
+
+          <!-- Physics panel -->
+          <div id="physicsPanel" class="physics-panel hidden">
+            <div class="physics-panel-header">
+              <span>PHYSICS</span>
+              <button id="physicsClose">✕</button>
+            </div>
+            <div class="physics-rows">
+              <div class="physics-row">
+                <label>Spacing <span id="springLengthVal">100</span></label>
+                <input class="physics-slider" id="slSpringLength" type="range" min="40" max="400" value="100" />
+              </div>
+              <div class="physics-row">
+                <label>Repulsion <span id="repulsionVal">2500</span></label>
+                <input class="physics-slider" id="slRepulsion" type="range" min="500" max="15000" value="2500" />
+              </div>
+              <div class="physics-row">
+                <label>Gravity <span id="centralGravityVal">0.40</span></label>
+                <input class="physics-slider" id="slCentralGravity" type="range" min="0" max="100" value="40" />
+              </div>
+              <div class="physics-row">
+                <label>Spring <span id="springConstantVal">0.05</span></label>
+                <input class="physics-slider" id="slSpringConstant" type="range" min="1" max="30" value="5" />
+              </div>
+            </div>
+          </div>
+          <button id="physicsToggle" class="physics-toggle" title="Physics settings">⚙</button>
+
+          <!-- Node detail panel -->
+          <div id="nodeDetail" class="node-detail hidden">
+            <button class="close-btn" id="closeDetail">✕</button>
+            <div class="node-detail-type" id="nodeDetailType"></div>
+            <h3 id="nodeDetailTitle"></h3>
+            <p id="nodeDetailDesc"></p>
+            <div id="nodeDetailActions"></div>
+            <div id="nodeDetailThoughts" class="node-detail-thoughts"></div>
+          </div>
+        </div>
+
+        <!-- Thought input -->
+        <div class="thought-panel disabled" id="thoughtPanel">
+          <div class="thought-panel-inner">
+            <textarea
+              id="thoughtText"
+              class="thought-textarea"
+              placeholder="Add a thought… then drag it onto any concept to link it"
+              rows="2"
+            ></textarea>
+            <button id="addThought" class="add-btn">Add Thought</button>
+            <button id="addImageBtn" class="image-upload-btn" title="Add image as a node">+ Image</button>
+            <input type="file" id="imageFileInput" accept="image/*" style="display:none" />
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Edge right-click context menu -->
+  <div id="contextMenu" class="context-menu hidden">
+    <button id="ctxDeleteEdge">Delete connection</button>
+  </div>
+
+  <!-- Edge edit popup -->
+  <div id="edgePopup" class="edge-popup hidden">
+    <input id="edgeLabelInput" class="edge-label-input" type="text" placeholder="Connection label…" />
+    <div class="edge-popup-actions">
+      <button id="edgeLabelSave" class="add-btn" style="flex:1;padding:8px;">Save</button>
+      <button id="edgeLabelDelete" class="edge-delete-btn hidden">Delete</button>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
