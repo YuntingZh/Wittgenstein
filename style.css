@@ -393,9 +393,9 @@ body {
   text-transform: uppercase;
 }
 
-.dot { width: 8px; height: 8px; flex-shrink: 0; }
-.dot.chapter  { background: #e8e8f0; }
-.dot.concept  { background: var(--accent); }
+.dot { width: 8px; height: 8px; flex-shrink: 0; border-radius: 2px; }
+.dot.chapter  { background: linear-gradient(135deg, #e8175d, #f69c48, #5c9cf6); }
+.dot.concept  { background: linear-gradient(135deg, #f0a0b0, #c8d8f0); }
 .dot.theme    { background: var(--cyan); }
 .dot.thought  { background: #ffd166; }
 
@@ -440,8 +440,8 @@ body {
   text-transform: uppercase;
   padding-right: 20px;
 }
-.node-detail-type.chapter { color: #8888aa; }
-.node-detail-type.concept { color: var(--accent); }
+.node-detail-type.chapter { color: var(--accent); }
+.node-detail-type.concept { color: #b0b8d0; }
 .node-detail-type.theme   { color: var(--cyan); }
 .node-detail-type.thought { color: #ffd166; }
 .node-detail-type.person  { color: #9f7aea; }

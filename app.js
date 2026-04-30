@@ -80,25 +80,102 @@ function showBookDetail(book) {
 }
 
 // ── Concept map ──────────────────────────────────────────────
-const NODE_STYLES = {
-  chapter: { color: { background: '#e8e8f0', border: '#b0b0c8', highlight: { background: '#ffffff', border: '#9090b8' } }, font: { color: '#08080e', size: 12, bold: true, face: 'Inter, sans-serif' }, shape: 'box', borderWidth: 1, borderWidthSelected: 2, shapeProperties: { borderRadius: 6 }, margin: { top: 8, bottom: 8, left: 12, right: 12 } },
-  concept: { color: { background: '#e8175d', border: '#b01044', highlight: { background: '#ff2d6f', border: '#b01044' } }, font: { color: '#ffffff', size: 11, face: 'Inter, sans-serif', strokeWidth: 0 }, shape: 'box', borderWidth: 0, borderWidthSelected: 2, shapeProperties: { borderRadius: 6 }, margin: { top: 8, bottom: 8, left: 12, right: 12 } },
-  theme:   { color: { background: '#00cfff', border: '#009ac4', highlight: { background: '#33daff', border: '#009ac4' } }, font: { color: '#08080e', size: 11, face: 'Inter, sans-serif', strokeWidth: 0 }, shape: 'box', borderWidth: 0, borderWidthSelected: 2, shapeProperties: { borderRadius: 6 }, margin: { top: 8, bottom: 8, left: 12, right: 12 } },
-  person:  { color: { background: '#9f7aea', border: '#7c5cc4', highlight: { background: '#b899f5', border: '#7c5cc4' } }, font: { color: '#ffffff', size: 11, face: 'Inter, sans-serif', strokeWidth: 0 }, shape: 'box', borderWidth: 0, borderWidthSelected: 2, shapeProperties: { borderRadius: 6 }, margin: { top: 8, bottom: 8, left: 12, right: 12 } },
-  thought: { color: { background: '#ffd166', border: '#c4a020', highlight: { background: '#ffe38a', border: '#c4a020' } }, font: { color: '#ffffff', size: 10, face: 'Inter, sans-serif', strokeWidth: 0 }, shape: 'star', size: 14, borderWidth: 0, borderWidthSelected: 2 },
+
+// Chapter color palette — 12 distinct hues, cycles if more chapters
+const CHAPTER_PALETTE = [
+  { h: 0,   s: 72, l: 58 },  // red
+  { h: 25,  s: 80, l: 55 },  // orange
+  { h: 45,  s: 75, l: 50 },  // amber
+  { h: 90,  s: 55, l: 45 },  // green
+  { h: 160, s: 60, l: 42 },  // teal
+  { h: 195, s: 70, l: 50 },  // cyan
+  { h: 220, s: 65, l: 55 },  // blue
+  { h: 255, s: 55, l: 58 },  // indigo
+  { h: 280, s: 50, l: 55 },  // purple
+  { h: 320, s: 60, l: 55 },  // pink
+  { h: 340, s: 65, l: 52 },  // magenta
+  { h: 55,  s: 65, l: 48 },  // yellow-green
+];
+
+function hsl(h, s, l) { return `hsl(${h}, ${s}%, ${l}%)`; }
+
+function getChapterColor(chapterIndex, isTitle) {
+  const c = CHAPTER_PALETTE[chapterIndex % CHAPTER_PALETTE.length];
+  if (isTitle) {
+    // Bright, saturated for chapter titles
+    return {
+      bg:        hsl(c.h, c.s, c.l),
+      border:    hsl(c.h, c.s, c.l - 12),
+      bgHi:      hsl(c.h, c.s + 8, c.l + 8),
+      borderHi:  hsl(c.h, c.s, c.l - 12),
+      fontColor: c.l > 55 ? '#08080e' : '#ffffff',
+    };
+  } else {
+    // Lighter, desaturated for sub-concepts
+    return {
+      bg:        hsl(c.h, Math.max(c.s - 30, 15), c.l + 22),
+      border:    hsl(c.h, Math.max(c.s - 20, 20), c.l + 10),
+      bgHi:      hsl(c.h, Math.max(c.s - 15, 20), c.l + 28),
+      borderHi:  hsl(c.h, Math.max(c.s - 15, 20), c.l + 10),
+      fontColor: '#08080e',
+    };
+  }
+}
+
+function makeNodeStyle(color, isTitle) {
+  return {
+    color: {
+      background: color.bg,
+      border: color.border,
+      highlight: { background: color.bgHi, border: color.borderHi },
+    },
+    font: {
+      color: color.fontColor,
+      size: isTitle ? 12 : 11,
+      bold: isTitle,
+      face: 'Inter, sans-serif',
+      strokeWidth: 0,
+    },
+    shape: 'box',
+    borderWidth: isTitle ? 2 : 1,
+    borderWidthSelected: 3,
+    shapeProperties: { borderRadius: isTitle ? 8 : 6 },
+    margin: isTitle
+      ? { top: 10, bottom: 10, left: 14, right: 14 }
+      : { top: 8, bottom: 8, left: 12, right: 12 },
+  };
+}
+
+const THOUGHT_STYLE = {
+  color: { background: '#ffd166', border: '#c4a020', highlight: { background: '#ffe38a', border: '#c4a020' } },
+  font: { color: '#ffffff', size: 10, face: 'Inter, sans-serif', strokeWidth: 0 },
+  shape: 'star', size: 14, borderWidth: 0, borderWidthSelected: 2,
 };
 
 function buildVisNodes(book) {
   const thoughts = getThoughts().filter(t => t.bookId === book.id);
   const labelOverrides = getNodeLabels()[book.id] || {};
-  const nodes = book.nodes.map(n => ({
-    id: n.id,
-    label: labelOverrides[n.id] || n.label,
-    title: n.description || '',
-    group: n.type,
-    ...NODE_STYLES[n.type] || NODE_STYLES.concept,
-    _data: n,
-  }));
+
+  // Collect unique chapter numbers for color assignment
+  const chapterNums = [...new Set(book.nodes.filter(n => n.type === 'chapter').map(n => n.chapter))].sort((a, b) => a - b);
+  const chapterColorIndex = {};
+  chapterNums.forEach((ch, i) => { chapterColorIndex[ch] = i; });
+
+  const nodes = book.nodes.map(n => {
+    const isChapter = n.type === 'chapter';
+    const ci = chapterColorIndex[n.chapter] !== undefined ? chapterColorIndex[n.chapter] : 0;
+    const color = getChapterColor(ci, isChapter);
+    const style = makeNodeStyle(color, isChapter);
+
+    return {
+      id: n.id,
+      label: labelOverrides[n.id] || n.label,
+      title: n.description || '',
+      group: n.type,
+      ...style,
+      _data: n,
+    };
+  });
 
   thoughts.forEach(t => {
     const label = t.text.length > 30 ? t.text.slice(0, 28) + '…' : t.text;
@@ -107,7 +184,7 @@ function buildVisNodes(book) {
       label: '💭 ' + label,
       title: t.text,
       group: 'thought',
-      ...NODE_STYLES.thought,
+      ...THOUGHT_STYLE,
       _data: { type: 'thought', label: t.text, description: t.text },
     });
   });
@@ -173,14 +250,14 @@ function drawMap() {
     physics: {
       enabled: true,
       barnesHut: {
-        gravitationalConstant: -2500,
-        centralGravity: 0.4,
-        springLength: 100,
-        springConstant: 0.05,
-        damping: 0.1,
+        gravitationalConstant: -3500,
+        centralGravity: 0.35,
+        springLength: 120,
+        springConstant: 0.04,
+        damping: 0.3,
         avoidOverlap: 1,
       },
-      stabilization: { iterations: 500, updateInterval: 25 },
+      stabilization: { iterations: 800, updateInterval: 25 },
     },
     interaction: {
       hover: true,
@@ -200,8 +277,9 @@ function drawMap() {
   if (network) network.destroy();
   network = new vis.Network(container, { nodes: allNodes, edges: allEdges }, options);
 
-  // Fit view after physics settles
+  // Freeze physics after layout settles so nodes stop moving
   network.once('stabilizationIterationsDone', () => {
+    network.setOptions({ physics: { enabled: false } });
     network.fit({ animation: { duration: 500, easingFunction: 'easeInOutQuad' } });
   });
 
@@ -223,17 +301,110 @@ function drawMap() {
 
     if (params.nodes.length > 0) {
       showNodeDetail(allNodes.get(params.nodes[0]));
+      focusOnNode(params.nodes[0]);
     } else if (params.edges.length > 0) {
       hideNodeDetail();
+      clearFocus();
       showEdgePopup(params.event.clientX, params.event.clientY, params.edges[0]);
     } else {
       hideNodeDetail();
+      clearFocus();
     }
   });
 }
 
+// ── Focus / dim ──────────────────────────────────────────────
+let focusedNode = null;
+let savedNodeStyles = {};  // original colors before dimming
+
+function focusOnNode(nodeId) {
+  if (focusedNode === nodeId) { clearFocus(); return; }  // toggle off
+  clearFocus();
+  focusedNode = nodeId;
+
+  // Find neighbors (connected nodes)
+  const neighbors = new Set([nodeId]);
+  const connectedEdgeIds = new Set();
+
+  allEdges.get().forEach(edge => {
+    if (edge.from === nodeId || edge.to === nodeId) {
+      neighbors.add(edge.from);
+      neighbors.add(edge.to);
+      connectedEdgeIds.add(edge.id);
+    }
+  });
+
+  // Dim non-neighbor nodes
+  allNodes.get().forEach(node => {
+    if (!neighbors.has(node.id)) {
+      savedNodeStyles[node.id] = {
+        opacity: node.opacity,
+        font: node.font ? { ...node.font } : undefined,
+      };
+      allNodes.update({
+        id: node.id,
+        opacity: 0.15,
+        font: { ...node.font, color: '#444455' },
+      });
+    }
+  });
+
+  // Dim non-connected edges
+  allEdges.get().forEach(edge => {
+    if (!connectedEdgeIds.has(edge.id)) {
+      savedNodeStyles['edge_' + edge.id] = { color: edge.color, width: edge.width };
+      allEdges.update({
+        id: edge.id,
+        color: { color: '#151520', highlight: '#151520', hover: '#151520' },
+        width: 0.5,
+      });
+    } else {
+      // Highlight connected edges
+      allEdges.update({
+        id: edge.id,
+        width: 3,
+      });
+    }
+  });
+}
+
+function clearFocus() {
+  if (focusedNode === null) return;
+  focusedNode = null;
+
+  // Restore all nodes
+  allNodes.get().forEach(node => {
+    const saved = savedNodeStyles[node.id];
+    if (saved) {
+      allNodes.update({
+        id: node.id,
+        opacity: 1,
+        font: node._data ? undefined : saved.font,
+      });
+    }
+  });
+
+  // Restore all edges
+  allEdges.get().forEach(edge => {
+    const saved = savedNodeStyles['edge_' + edge.id];
+    if (saved) {
+      allEdges.update({
+        id: edge.id,
+        color: saved.color,
+        width: saved.width || 1.5,
+      });
+    } else {
+      allEdges.update({ id: edge.id, width: 1.5 });
+    }
+  });
+
+  savedNodeStyles = {};
+}
+
 function refreshMap() {
   if (!currentBook || !network) return;
+  focusedNode = null;
+  savedNodeStyles = {};
   allNodes.clear();
   allEdges.clear();
   allNodes.add(buildVisNodes(currentBook));
@@ -518,7 +689,7 @@ function setupPhysicsPanel() {
     const valEl = document.getElementById(valId);
     el.addEventListener('input', () => {
       valEl.textContent = fmt(el.value);
-      if (network) network.setOptions({ physics: { barnesHut: { [key]: transform(el.value) } } });
+      if (network) network.setOptions({ physics: { enabled: true, barnesHut: { [key]: transform(el.value) } } });
     });
   });
 }
